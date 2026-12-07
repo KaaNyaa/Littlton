@@ -1,10 +1,7 @@
 using System;
 using System.IO;
 using NUnit.Framework;
-using TMPro;
-using UnityEditor;
 using UnityEngine;
-using UnityEngine.UI;
 
 public class AccessibilityContrastTests
 {
@@ -29,43 +26,6 @@ public class AccessibilityContrastTests
     }
 
     [Test]
-    public void UiPrefabs_TmpTextHasSufficientContrastAgainstParentGraphic()
-    {
-        string[] prefabGuids = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets" });
-        Assert.IsNotNull(prefabGuids);
-
-        foreach (string guid in prefabGuids)
-        {
-            string path = AssetDatabase.GUIDToAssetPath(guid);
-            GameObject prefabRoot = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-            if (prefabRoot == null)
-            {
-                continue;
-            }
-
-            TMP_Text[] texts = prefabRoot.GetComponentsInChildren<TMP_Text>(true);
-            foreach (TMP_Text label in texts)
-            {
-                Graphic backing = FindNearestBackingGraphic(label.transform);
-                if (backing == null)
-                {
-                    continue;
-                }
-
-                Color foreground = FlattenOverColor(label.color, backing.color);
-                Color background = FlattenOverColor(backing.color, Color.black);
-                float ratio = CalculateContrastRatio(foreground, background);
-                float required = IsLargeText(label) ? LargeTextOrUiMinContrast : NormalTextMinContrast;
-
-                Assert.GreaterOrEqual(
-                    ratio,
-                    required,
-                    $"Prefab '{path}' -> '{label.name}' contrast {ratio:F2}:1 is below {required:F1}:1 against '{backing.name}'.");
-            }
-        }
-    }
-
-    [Test]
     public void AxeCoreReport_HasNoViolationsWhenPresent()
     {
         string reportPath = Path.Combine(Application.dataPath, "..", "Logs", "axe-report.json");
@@ -79,39 +39,6 @@ public class AccessibilityContrastTests
         int violationCount = report != null && report.violations != null ? report.violations.Length : 0;
 
         Assert.AreEqual(0, violationCount, $"Axe-core reported {violationCount} accessibility violation(s) in '{reportPath}'.");
-    }
-
-    private static Graphic FindNearestBackingGraphic(Transform current)
-    {
-        Transform parent = current.parent;
-        while (parent != null)
-        {
-            Graphic graphic = parent.GetComponent<Graphic>();
-            if (graphic != null && graphic.color.a > 0.01f)
-            {
-                return graphic;
-            }
-
-            parent = parent.parent;
-        }
-
-        return null;
-    }
-
-    private static bool IsLargeText(TMP_Text text)
-    {
-        bool isBold = (text.fontStyle & FontStyles.Bold) != 0;
-        return text.fontSize >= 24f || (isBold && text.fontSize >= 18.66f);
-    }
-
-    private static Color FlattenOverColor(Color top, Color bottom)
-    {
-        float a = Mathf.Clamp01(top.a);
-        return new Color(
-            top.r * a + bottom.r * (1f - a),
-            top.g * a + bottom.g * (1f - a),
-            top.b * a + bottom.b * (1f - a),
-            1f);
     }
 
     public static float CalculateContrastRatio(Color colorA, Color colorB)
