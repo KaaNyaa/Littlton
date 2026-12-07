@@ -121,4 +121,23 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
+    [Header("Input & Rebinding")]
+    public PlayerInput playerInput;
+
+    private void Awake()
+    {
+        if (playerInput == null)
+        {
+            playerInput = GetComponent<PlayerInput>();
+        }
+    }
+
+    private void OnEnable()
+    {
+        if (playerInput != null && playerInput.actions != null)
+        {
+            KeybindRebindService.LoadOverrides(playerInput.actions);
+        }
+    }
+
 }
