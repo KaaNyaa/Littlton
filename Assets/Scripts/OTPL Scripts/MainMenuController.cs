@@ -3,6 +3,9 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
+/// <summary>
+/// Controls main menu navigation, save slot validation, and game initialization flows.
+/// </summary>
 public class MainMenuController : MonoBehaviour
 {
     [Header("UI Groups")]
@@ -14,8 +17,12 @@ public class MainMenuController : MonoBehaviour
     [SerializeField] private GameObject loadGameMenu;
     [SerializeField] private Button[] loadButtons;
 
+    // Tracks whether the initial "Press Any Key" screen has been dismissed.
     private bool menuOpened = false;
 
+    /// <summary>
+    /// Listens for initial keyboard or mouse input while on the title prompt screen.
+    /// </summary>
     void Update()
     {
         if (!menuOpened)
@@ -31,6 +38,9 @@ public class MainMenuController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Transitions from the initial prompt screen to the main menu options.
+    /// </summary>
     public void OpenMenu()
     {
         menuOpened = true;
@@ -39,24 +49,36 @@ public class MainMenuController : MonoBehaviour
         newGameMenu.SetActive(false);
     }
 
+    /// <summary>
+    /// Hides the primary menu buttons and display the new game save slot.
+    /// </summary>
     public void OpenNewGameMenu()
     {
         menuButtonsGroup.SetActive(false);
         newGameMenu.SetActive(true);
     }
 
+    /// <summary>
+    /// Returns from the new game sub-menu back to the primary main menu buttons.
+    /// </summary>
     public void BackToMain()
     {
         newGameMenu.SetActive(false);
         menuButtonsGroup.SetActive(true);
     }
 
+    /// <summary>
+    /// Logs a shutdown message and exits the application.
+    /// </summary>
     public void QuitGame()
     {
         Debug.Log("Quitting Game...");
         Application.Quit();
     }
 
+    /// <summary>
+    /// Opens the load game panel and enables or disables each slot button based on save file existence.
+    /// </summary>
     public void OpenLoadMenu()
     {
         menuButtonsGroup.SetActive(false);
@@ -71,7 +93,6 @@ public class MainMenuController : MonoBehaviour
             if (File.Exists(path))
             {
                 loadButtons[i].interactable = true;
-                // Optional: Change text to show "Save Found" or a timestamp
             }
             else
             {
@@ -80,21 +101,29 @@ public class MainMenuController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Creates a new database in the chosen save slot and transitions scenes to the main world of game.
+    /// </summary>
+    /// <param name="slot">The 1 save slot index to overwrite and create</param>
     public void StartNewGame(int slot)
     {
-        // Setup the DB (True = Wipe data)
+        // Setup DB for selected slot and wipe any previous data (if true)
         DatabaseManager.Instance.Initialize(slot, true);
 
-        // Change the scene
+        // Change the scene.
         SceneChanger.Instance.MoveToScene("World");
     }
 
+    /// <summary>
+    /// Loads an existing database from the chosen save slot and transitions scenes to the main world of game.
+    /// </summary>
+    /// <param name="slot"></param>
     public void LoadExistingGame(int slot)
     {
-        // Setup the DB (False = Don't wipe data)
+        // Open the existing database for the selected slot without wiping data
         DatabaseManager.Instance.Initialize(slot, false);
 
-        // Change the scene
+        // Change the scene.
         SceneChanger.Instance.MoveToScene("World");
     }
 }
