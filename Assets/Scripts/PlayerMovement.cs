@@ -2,6 +2,10 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+/// <summary>
+/// Handles 2D player movement, dashing, interaction range tracking, rebind override loading,
+/// and hooks used by automated movement tests.
+/// </summary>
 public class PlayerMovement : MonoBehaviour
 {
     [Header("Movement Settings")]
@@ -19,12 +23,44 @@ public class PlayerMovement : MonoBehaviour
 
     private Interactable currentInteractable;
 
-    // Called by the player input
+    [Header("Input & Rebinding")]
+    public PlayerInput playerInput;
+
+    /// <summary>
+    /// Caches the PlayerInput component reference if not already assigned in the Inspector.
+    /// </summary>
+    private void Awake()
+    {
+        if (playerInput == null)
+        {
+            playerInput = GetComponent<PlayerInput>();
+        }
+    }
+
+    /// <summary>
+    /// Loads persisted keybind overrides into the PlayerInput action asset when enabled.
+    /// </summary>
+    private void OnEnable()
+    {
+        if (playerInput != null && playerInput.actions != null)
+        {
+            KeybindRebindService.LoadOverrides(playerInput.actions);
+        }
+    }
+
+    /// <summary>
+    /// Receives directional movement input from Unity's Input System.
+    /// </summary>
+    /// <param name="value">Input value containing a 2D movement vector</param>
     public void OnMove(InputValue value)
     {
         movement = value.Get<Vector2>();
     }
 
+    /// <summary>
+    /// Starts a dash when the dash input is pressed, off cooldown, and a movement direction is held.
+    /// </summary>
+    /// <param name="value">Input value representing the dash button state</param>
     public void OnDash(InputValue value)
     {
         // Only trigger the dash if button is pressed and cooldown is over
@@ -34,6 +70,9 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Executes a timed dash burst followed by a cooldown period before dashing is available again.
+    /// </summary>
     private IEnumerator Dash()
     {
         canDash = false;
@@ -52,6 +91,9 @@ public class PlayerMovement : MonoBehaviour
         Debug.Log("Dash Ready");
     }
 
+    /// <summary>
+    /// Advances the Rigidbody2D position during the fixed physics step using dash or normal speed.
+    /// </summary>
     void FixedUpdate()
     {
         if (isDashing)
@@ -66,7 +108,10 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
-    // Detects when player walks into counter area
+    /// <summary>
+    /// Tracks an Interactable object when the player enters its 2D trigger and logs its prompt.
+    /// </summary>
+    /// <param name="other">Collider entering the players trigger</param>
     private void OnTriggerEnter2D(Collider2D other)
     {
         if (other.TryGetComponent(out Interactable interactable))
@@ -76,7 +121,10 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
-    // Clears the interaction when walking away
+    /// <summary>
+    /// Clears the tracked Interactable when exiting its 2D trigger.
+    /// </summary>
+    /// <param name="other">Collider exiting the players trigger</param>
     private void OnTriggerExit2D(Collider2D other)
     {
         if (other.TryGetComponent(out Interactable interactable))
@@ -88,6 +136,10 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Triggers interaction on the current Interactable when the interact input is pressed.
+    /// </summary>
+    /// <param name="value">Input value representing the interact button state</param>
     public void OnInteract(InputValue value)
     {
         if (value.isPressed && currentInteractable != null)
@@ -102,12 +154,18 @@ public class PlayerMovement : MonoBehaviour
     private Vector2 automatedMovement;
     private bool automatedDashRequested;
 
-    // Added methods for Automated Tester
+    /// <summary>
+    /// Sets the active movement vector directly from automated test scripts.
+    /// </summary>
+    /// <param name="newMovement">Simulated 2D movement direction vector</param>
     public void SetAutomatedMovement(Vector2 newMovement)
     {
         movement = newMovement;
     }
 
+    /// <summary>
+    /// Triggers a dash from automated test scripts if dash is ready and movement is non-zero.
+    /// </summary>
     public void TriggerAutomatedDash()
     {
         // Copies the logic inside OnDash
@@ -120,24 +178,4 @@ public class PlayerMovement : MonoBehaviour
             Debug.Log("Automated Dash ignored: Cooldown active or zero movement vector.");
         }
     }
-
-    [Header("Input & Rebinding")]
-    public PlayerInput playerInput;
-
-    private void Awake()
-    {
-        if (playerInput == null)
-        {
-            playerInput = GetComponent<PlayerInput>();
-        }
-    }
-
-    private void OnEnable()
-    {
-        if (playerInput != null && playerInput.actions != null)
-        {
-            KeybindRebindService.LoadOverrides(playerInput.actions);
-        }
-    }
-
 }

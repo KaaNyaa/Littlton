@@ -1,6 +1,10 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Procedurally spawns and refreshes rock prefabs inside a configured 2D area while
+/// avoiding overlapping colliders on a specified blocking layer.
+/// </summary>
 public class RockSpawner : MonoBehaviour
 {
     [Header("Rock Prefabs")]
@@ -11,12 +15,18 @@ public class RockSpawner : MonoBehaviour
     public Vector2 areaSize = new Vector2(20, 30);
     public LayerMask blockingLayer;
 
+    /// <summary>
+    /// Performs an initial rock spawn when the object starts (entry/day transitions can call RespawnRocks directly).
+    /// </summary>
     void Start()
     {
-        // Door Trigger will handle the entry logic,
         RespawnRocks();
     }
 
+    /// <summary>
+    /// Clears existing child rocks and attempts to spawn up to totalRocks non-overlapping prefabs
+	/// within areaSize.
+    /// </summary>
     public void RespawnRocks()
     {
         // Clean up left over rocks from yesterday
@@ -43,6 +53,9 @@ public class RockSpawner : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Draws a green wireframe rectangle in the Scene view showing the active spawn bounds.
+    /// </summary>
     void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.green;

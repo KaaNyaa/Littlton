@@ -2,6 +2,10 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+/// <summary>
+/// Manages the PIN protected cheat terminal UI for pausing gameplay, verifying admin credentials,
+/// and modifying player gold and resource quantities during testing.
+/// </summary>
 public class CheatTerminalUI : MonoBehaviour
 {
     [Header("UI Panels & Inputs")]
@@ -16,9 +20,15 @@ public class CheatTerminalUI : MonoBehaviour
     public int targetWood = 99;
     public int targetStone = 99;
 
+    // Tracks whether the terminal overlay is currently visible and active
     private bool _isOpen = false;
+
+    // Tracks whether the admin PIN has been verified during the current session.
     private bool _isUnlocked = false;
 
+    /// <summary>
+    /// Ensures the terminal starts closed and locked on creation.
+    /// </summary>
     private void Awake()
     {
         if (terminalRootPanel != null)
@@ -28,6 +38,9 @@ public class CheatTerminalUI : MonoBehaviour
         SetUnlockedState(false);
     }
 
+    /// <summary>
+    /// Closes the cheat terminal when escape is pressed while the overlay is open.
+    /// </summary>
     private void Update()
     {
         if (!_isOpen || Keyboard.current == null)
@@ -41,6 +54,9 @@ public class CheatTerminalUI : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Opens the cheat terminal, pauses simulation time, unlocks the cursor and prepares the PIN view.
+    /// </summary>
     public void OpenTerminal()
     {
         _isOpen = true;
@@ -49,6 +65,7 @@ public class CheatTerminalUI : MonoBehaviour
             terminalRootPanel.SetActive(true);
         }
 
+        // Free the cursor and pause gameplay time while interacting with the terminal.
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
         Time.timeScale = 0f;
@@ -59,6 +76,7 @@ public class CheatTerminalUI : MonoBehaviour
             pinInputField.ActivateInputField();
         }
 
+        // Show either the PIN gate or the cheat actions depending on current unlock status
         if (!_isUnlocked)
         {
             SetUnlockedState(false);
@@ -71,9 +89,14 @@ public class CheatTerminalUI : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Closes and relocks the cheat terminal, restoring gameplay time and cursor state.
+    /// </summary>
     public void CloseTerminal()
     {
         _isOpen = false;
+
+        // Relock the menu on close so opening require fresh verification.
         SetUnlockedState(false);
 
         if (terminalRootPanel != null)
@@ -86,6 +109,9 @@ public class CheatTerminalUI : MonoBehaviour
         Time.timeScale = 1f;
     }
 
+    /// <summary>
+    /// Validates the entered PIN against DatabaseManager and toggles access to cheat controls.
+    /// </summary>
     public void SubmitPin()
     {
         string enteredPin = pinInputField != null ? pinInputField.text.Trim() : string.Empty;
@@ -108,6 +134,8 @@ public class CheatTerminalUI : MonoBehaviour
             _isUnlocked = false;
             SetUnlockedState(false);
             SetStatus("Invalid PIN.");
+
+            // Clear and refocus the input field so the user can retry.
             if (pinInputField != null)
             {
                 pinInputField.text = string.Empty;
@@ -116,8 +144,12 @@ public class CheatTerminalUI : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Sets the players gold balance to targetGold and refreshes active UI displays.
+    /// </summary>
     public void SetGoldTo9999()
     {
+        // Guard cheat actions behind PIN verification and an active DatabaseManager instance.
         if (!_isUnlocked || DatabaseManager.Instance == null)
         {
             return;
@@ -128,6 +160,9 @@ public class CheatTerminalUI : MonoBehaviour
         SetStatus($"Gold set to {targetGold:N0}.");
     }
 
+    /// <summary>
+    /// Sets the players wood resource count to targetWood and refreshes UI
+    /// </summary>
     public void SetWoodTo99()
     {
         if (!_isUnlocked || DatabaseManager.Instance == null)
@@ -140,6 +175,9 @@ public class CheatTerminalUI : MonoBehaviour
         SetStatus($"Wood set to {targetWood}.");
     }
 
+    /// <summary>
+    /// Sets the players stone resource to targetStone and refreshes UI
+    /// </summary>
     public void SetStoneTo99()
     {
         if (!_isUnlocked || DatabaseManager.Instance == null)
@@ -152,6 +190,10 @@ public class CheatTerminalUI : MonoBehaviour
         SetStatus($"Stone set to {targetStone}.");
     }
 
+    /// <summary>
+    /// Switches visibility between the PIN entry panel and the unlocked cheat controls.
+    /// </summary>
+    /// <param name="unlocked">True to show cheat buttons. False to show PIN entry</param>
     private void SetUnlockedState(bool unlocked)
     {
         if (pinEntrySection != null)
@@ -164,6 +206,9 @@ public class CheatTerminalUI : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Refreshes gold and inventory/search UI elements if PlayerUIController is active.
+    /// </summary>
     private void RefreshOpenUI()
     {
         if (PlayerUIController.Instance != null)
@@ -176,6 +221,10 @@ public class CheatTerminalUI : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Updates the terminal status readout.
+    /// </summary>
+    /// <param name="message">Status text to display</param>
     private void SetStatus(string message)
     {
         if (statusText != null)

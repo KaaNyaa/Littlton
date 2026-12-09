@@ -6,14 +6,29 @@ using System.Linq;
 using Mono.Data.Sqlite;
 using System.Data;
 
+/// <summary>
+/// Manages the persistent SQLite save database across scenes, including schema setup,
+/// inventory queries / updates, player gold tracking and admin PIN verification.
+/// </summary>
 public class DatabaseManager : MonoBehaviour
 {
+    // Singleton instance preserved across scene transitions.
     public static DatabaseManager Instance;
+
+    // Flags whether respawnable world resources should refresh on the next cycle.
     public bool needsRespawn = false;
+
+    // SQLite connection string pointing to the active save slot database file.
     private string _dbPath;
 
+    /// <summary>
+    /// Gets the active SQLite connection for the currently loaded save slot.
+    /// </summary>
     public string DbPath => _dbPath;
 
+    /// <summary>
+    /// Enforces a single presistent DatabaseManager instance across scenes.
+    /// </summary>
     void Awake()
     {
         if (Instance == null)
@@ -28,7 +43,12 @@ public class DatabaseManager : MonoBehaviour
         }
     }
 
-    // Called by Main Menu
+    /// <summary>
+    /// Creates the SQLite database path for a save slot, optionally wiping prior save data
+    /// and ensures required tables are created
+    /// </summary>
+    /// <param name="slotNumber">Save slot index used to name the database file</param>
+    /// <param name="isNewGame">When true, deletes any existing save file for this slot</param>
     public void Initialize(int slotNumber, bool isNewGame)
     {
         string dbName = $"SaveSlot_{slotNumber}.db";
@@ -47,6 +67,10 @@ public class DatabaseManager : MonoBehaviour
         Debug.Log($"Database initialized for Slot {slotNumber}. Path: {_dbPath}");
     }
 
+    /// <summary>
+    /// Creates required Inventory and PlayerStats tables, seeds starting gold
+    /// and ensures default admin PIN credentials exist.
+    /// </summary>
     public void CreateSchema()
     {
         using (var connection = new SqliteConnection(_dbPath))
@@ -54,7 +78,7 @@ public class DatabaseManager : MonoBehaviour
             connection.Open();
             using (var command = connection.CreateCommand())
             {
-                // Existing Inventory Table
+                // Create Inventory table.
                 command.CommandText = "CREATE TABLE IF NOT EXISTS Inventory (" +
                                       "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
                                       "name TEXT UNIQUE, " +
@@ -62,26 +86,38 @@ public class DatabaseManager : MonoBehaviour
                                       "category TEXT);";
                 command.ExecuteNonQuery();
 
-                // New PlayerStats Table for Gold
+                // Create PlayerStats table to store persistent player state.
                 command.CommandText = "CREATE TABLE IF NOT EXISTS PlayerStats (" +
                                       "id INTEGER PRIMARY KEY, " +
                                       "gold REAL);";
                 command.ExecuteNonQuery();
 
-                // Initialize gold at 500 for testing
+                // Seed defualt starting gold at 500 if row 1 does not exist.
                 command.CommandText = "INSERT OR IGNORE INTO PlayerStats (id, gold) VALUES (1, 500);";
                 command.ExecuteNonQuery();
             }
         }
+        // Ensure admin security table and defualt PIN hash are initialized alongside game tables.
         AdminSecurityService.EnsureDefaultPinConfigured(_dbPath);
         Debug.Log("Database initialized and Tables created!");
     }
 
+    /// <summary>
+    /// Verifies a candidate admin PIN against the salted hash stored in the active database.
+    /// </summary>
+    /// <param name="pin">Candidate PIN entered by the user</param>
+    /// <returns>Ture if PIN matches, otherwise False</returns>
     public bool VerifyAdminPin(string pin)
     {
         return AdminSecurityService.VerifyPinAgainstDatabase(_dbPath, pin);
     }
 
+    /// <summary>
+    /// Inserts an inventory item if missing and increments its quantity by the given amount.
+    /// </summary>
+    /// <param name="itemName">Unique name of the inventory item</param>
+    /// <param name="amount">Quantity to add</param>
+    /// <param name="cat">Item category label</param>
     public void AddOrUpdateItem(string itemName, int amount, string cat)
     {
         using (var connection = new SqliteConnection(_dbPath))
@@ -89,6 +125,7 @@ public class DatabaseManager : MonoBehaviour
             connection.Open();
             using (var command = connection.CreateCommand())
             {
+                // Ensure the item row exists first, the increment quantity in SQLite.
                 command.CommandText = "INSERT OR IGNORE INTO Inventory (name, quantity, category) VALUES (@name, 0, @cat); " +
                                       "UPDATE Inventory SET quantity = quantity + @qty WHERE name = @name;";
 
@@ -102,8 +139,15 @@ public class DatabaseManager : MonoBehaviour
         Debug.Log($"Successfully saved {amount} {itemName} to SQL!");
     }
 
+    /// <summary>
+    /// Inserts an inventory item if missing and sets its quantity to a positive value
+    /// </summary>
+    /// <param name="itemName">Unique name of inventory item</param>
+    /// <param name="quantity">Target quantity (clamped to zero or higher)</param>
+    /// <param name="category">Item category label</param>
     public void SetItemQuantity(string itemName, int quantity, string category = "Resource")
     {
+        // Clamp quantity so negative values cannot be written to inventory
         int clampedQuantity = Mathf.Max(0, quantity);
         using (var connection = new SqliteConnection(_dbPath))
         {
@@ -123,6 +167,13 @@ public class DatabaseManager : MonoBehaviour
         Debug.Log($"Set {itemName} quantity to {clampedQuantity} in SQL!");
     }
 
+    /// <summary>
+    /// Retrieves inventory items from SQLite with optional seach filtering and quantity / alphabetical sorting.
+    /// </summary>
+    /// <param name="searchFilter">Optional substring filter applied via InventoryQuery</param>
+    /// <param name="sortByQuantity">When true, orders items by descending quantity instead of name</param>
+    /// <param name="sortOrder">Alphabetical sort direction used when not sorting by quantity</param>
+    /// <returns>Filtered and ordered list of inventory items</returns>
     public List<InventoryItem> GetInventoryItems(
         string searchFilter = "",
         bool sortByQuantity = false,
@@ -151,6 +202,7 @@ public class DatabaseManager : MonoBehaviour
             }
         }
 
+        // Apply search filtering in memory after reading rows from SQLite.
         if (!string.IsNullOrWhiteSpace(searchFilter))
         {
             items = items.Where(i => InventoryQuery.MatchesSearch(i, searchFilter)).ToList();
@@ -164,6 +216,11 @@ public class DatabaseManager : MonoBehaviour
         return InventoryQuery.SortAlphabetically(items, sortOrder);
     }
 
+    /// <summary>
+    /// Returns the stored quantity for a single inventory item by name, or 0 if not present.
+    /// </summary>
+    /// <param name="name">Exact item name to query</param>
+    /// <returns>Current item quantity in inventory</returns>
     public int GetItemCount(string name)
     {
         int count = 0;
@@ -185,6 +242,10 @@ public class DatabaseManager : MonoBehaviour
         return count;
     }
 
+    /// <summary>
+    /// Clears sold resource quantities (wood and stone) in the Inventory table after selling.
+    /// </summary>
+    /// <param name="goldAmount">Gold value from selling passed by caller</param>
     public void ProcessSale(float goldAmount)
     {
         using (var connection = new SqliteConnection(_dbPath))
@@ -201,6 +262,10 @@ public class DatabaseManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Adds a gold delta to the players persistent gold balance.
+    /// </summary>
+    /// <param name="amount">Amount of gold to add</param>
     public void AddGold(float amount)
     {
         using (var connection = new SqliteConnection(_dbPath))
@@ -208,7 +273,7 @@ public class DatabaseManager : MonoBehaviour
             connection.Open();
             using (var command = connection.CreateCommand())
             {
-                // Updates the single row in our PlayerStats table
+                // Updates the single row in the PlayerStats table
                 command.CommandText = "UPDATE PlayerStats SET gold = gold + @amount WHERE id = 1;";
                 command.Parameters.Add(new SqliteParameter("@amount", amount));
                 command.ExecuteNonQuery();
@@ -217,6 +282,10 @@ public class DatabaseManager : MonoBehaviour
         Debug.Log($"Added {amount} gold to persistence!");
     }
 
+    /// <summary>
+    /// Sets the players persistent gold balance to a non negative amount.
+    /// </summary>
+    /// <param name="amount">Target gold total (clamped to 0 or above)</param>
     public void SetGold(float amount)
     {
         float clampedGold = Mathf.Max(0f, amount);
@@ -233,6 +302,10 @@ public class DatabaseManager : MonoBehaviour
         Debug.Log($"Set gold to {clampedGold} in persistence!");
     }
 
+    /// <summary>
+    /// Reads and returns the players current gold balance from PlayerStats.
+    /// </summary>
+    /// <returns>Current gold total, or 0 if no row is found</returns>
     public float GetTotalGold()
     {
         float currentGold = 0;
@@ -253,6 +326,11 @@ public class DatabaseManager : MonoBehaviour
         return currentGold;
     }
 
+    /// <summary>
+    /// Attempts to deduct gold if the player has sufficient funds and persists the updated balance.
+    /// </summary>
+    /// <param name="amount">Gold cost to deduct</param>
+    /// <returns>True if the deduction succeeded, False if current gold ius insufficiant</returns>
     public bool DeductGold(float amount)
     {
         float currentGold = GetTotalGold();

@@ -1,14 +1,19 @@
 using UnityEngine;
 using UnityEngine.UI;
 
+/// <summary>
+/// Represents a single hotbar UI slot displaying an optional item icon and selection highlight.
+/// </summary>
 public class ToolbarSlot : MonoBehaviour
 {
     public Image iconImage;          // Drag the child 'Icon' image here
     public GameObject selectionBorder; // Optional highlight border
 
+    /// <summary>
+    /// Automatically find the child 'Icon' if it's not manually assigned
+    /// </summary>
     private void Awake()
     {
-        // Automatically find the child 'Icon' if it's not manually assigned
         if (iconImage == null)
         {
             Transform iconTransform = transform.Find("Icon");
@@ -19,6 +24,11 @@ public class ToolbarSlot : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Updates the slot's displayed icon sprite, visibility and active selection border state.
+	/// </summary>
+	/// <param name="icon">Sprite to display in the slot, or null when the slot is empty.</param>
+	/// <param name="isSelected">True to show the selection highlight border. else False.</param>
     public void SetSlot(Sprite icon, bool isSelected)
     {
         if (iconImage != null)

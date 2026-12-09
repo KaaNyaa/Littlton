@@ -2,6 +2,9 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using System.Collections.Generic;
 
+/// <summary>
+/// Serializable data entry defining an item or tool assigned to a toolbar slot.
+/// </summary>
 [System.Serializable]
 public struct ToolbarItem
 {
@@ -10,19 +13,30 @@ public struct ToolbarItem
     public Sprite iconSprite;
 }
 
+/// <summary>
+/// Manages hotbar slot selection via mouse scroll wheel or number keys (1-9),
+/// updates slot visuals and synchronizes the active equipped tool with InventoryManager.
+/// </summary>
 public class ToolbarController : MonoBehaviour
 {
     [Header("Toolbar Configuration")]
     public List<ToolbarItem> toolbarItems = new List<ToolbarItem>();
     public List<ToolbarSlot> uiSlots = new List<ToolbarSlot>();
 
+    // Zero based index of the currently selected toolbar slot.
     private int selectedIndex = 0;
 
+    /// <summary>
+    /// Initializes toolbar slot visuals and syncs the default selected tool on start.
+    /// </summary>
     void Start()
     {
         UpdateToolbarUI();
     }
 
+    /// <summary>
+    /// Polls mouse wheel scrolling and number keys when unpaused to cycle or select toolbar slots.
+    /// </summary>
     void Update()
     {
         if (PauseMenu.isPaused) return;
@@ -52,6 +66,9 @@ public class ToolbarController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Updates each UI slot's icon and selection state, then syncs the active tool to InventoryManager.
+    /// </summary>
     void UpdateToolbarUI()
     {
         for (int i = 0; i < uiSlots.Count; i++)

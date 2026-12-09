@@ -1,6 +1,10 @@
 using System.Collections;
 using UnityEngine;
 
+/// <summary>
+/// Harvestable world node that validates equipped tool type and tier, shakes when hit
+/// and spawns dropped resource prefabs once depleted.
+/// </summary>
 public class GatheringNode : Interactable
 {
     [SerializeField] private string resourceName = "Wood";
@@ -18,15 +22,27 @@ public class GatheringNode : Interactable
     [SerializeField] private float shakeAmount = 0.1f;
     [SerializeField] private float maxTiltAngle = 1.5f;
 
+    // Cumulative valid hits registered against this node.
     private int currentHits;
+
+    // Initial local rotation restored after shaking completes.
     private Quaternion originalRotation;
+
+    // Prevents overlapping shake coroutines on rapid hits.
     private bool isShaking = false;
 
+    /// <summary>
+    /// Caches the initial local rotation of the node.
+    /// </summary>
     private void Start()
     {
         originalRotation = transform.localRotation;
     }
 
+    /// <summary>
+    /// Validates tool requirements, increments hit progress, triggers shake feedback
+    /// and collects the node once the hit threshold is reached.
+    /// </summary>
     public override void Interact()
     {
         if (InventoryManager.Instance == null) return;
@@ -64,6 +80,9 @@ public class GatheringNode : Interactable
         }
     }
 
+    /// <summary>
+    /// Applies a small Z-rotation tilt over shakeDuration before restoring originalRotation.
+    /// </summary>
     private IEnumerator ShakeTree()
     {
         isShaking = true;
@@ -71,6 +90,7 @@ public class GatheringNode : Interactable
 
         while (elapsed < shakeDuration)
         {
+            // Lineraly decay tilt toward zero as shakeDuration elapses.
             float decay = 1.0f - (elapsed / shakeDuration);
             float tilt = Mathf.Sin(elapsed * 60f) * maxTiltAngle * decay;
 
@@ -84,6 +104,9 @@ public class GatheringNode : Interactable
         isShaking = false;
     }
 
+    /// <summary>
+    /// Spawns resource prefab near the top of the nodes sprite bounds and destroys the node.
+    /// </summary>
     private void Collect()
     {
         Debug.Log($"Spawning {resourceAmount} {resourceName}.");
@@ -95,6 +118,7 @@ public class GatheringNode : Interactable
             return;
         }
 
+        // Spawn near the upper half of the sprite so dropped items visibly fall downward.
         float spawnYOffset = sr.sprite.bounds.extents.y;
         Vector3 spawnOrigin = transform.position + new Vector3(0, spawnYOffset, 0);
 

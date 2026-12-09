@@ -1,6 +1,10 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+/// <summary>
+/// Handles tool tier upgrades at a station when the player is in range and presses E, 
+/// validating equipped tool type, max tier and SQLite gold balance.
+/// </summary>
 public class UpgradeManager : MonoBehaviour
 {
     [Header("Building Configuration")]
@@ -15,6 +19,9 @@ public class UpgradeManager : MonoBehaviour
 
     private bool playerInRange = false;
 
+    /// <summary>
+    /// Listens for the E key while the player is in range to attempt a tool upgrade.
+    /// </summary>
     void Update()
     {
         if (playerInRange && Keyboard.current.eKey.wasPressedThisFrame)
@@ -23,6 +30,10 @@ public class UpgradeManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Validates manager availability, equipped tool match, tier cap and gold balance,
+	/// then deducts gold in SQLite and increments the equipped tool tier.
+    /// </summary>
     private void TryUpgradeTool()
     {
         if (InventoryManager.Instance == null)
@@ -72,6 +83,10 @@ public class UpgradeManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Marks the player as in range and shows the upgrade prompt if assigned.
+    /// </summary>
+    /// <param name="other">Collider entering the upgrade trigger</param>
     private void OnTriggerEnter2D(Collider2D other)
     {
         if (other.CompareTag("Player"))
@@ -81,6 +96,10 @@ public class UpgradeManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Marks the player as out of range and hides the upgrade prompt if assigned.
+    /// </summary>
+    /// <param name="other">Collider exiting the upgrade trigger</param>
     private void OnTriggerExit2D(Collider2D other)
     {
         if (other.CompareTag("Player"))

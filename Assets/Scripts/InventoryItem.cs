@@ -1,5 +1,8 @@
 using System;
 
+/// <summary>
+/// Serializable data model representing a single item entry in the players inventory.
+/// </summary>
 [Serializable]
 public class InventoryItem
 {

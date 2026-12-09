@@ -1,6 +1,10 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Procedurally populates decrative border trees around a central playable area
+/// while leaving a cleared exit corridor along the bottom half.
+/// </summary>
 public class BorderSpawner : MonoBehaviour
 {
     [Header("Tree Prefabs (Decorative Only)")]
@@ -16,20 +20,28 @@ public class BorderSpawner : MonoBehaviour
     [Range(0.1f, 2f)]
     public float density = 0.8f; // How close trees are to each other
 
+    /// <summary>
+    /// Generates the decorative border trees on startup.
+    /// </summary>
     void Start()
     {
         SpawnBorder();
     }
 
+    /// <summary>
+    /// Creates around the outer grid jittered decorative trees outside
+    /// the playable area and exit path
+    /// </summary>
     void SpawnBorder()
     {
+        // Invert density so higher density values place trees closer together.
         float step = 1f / density;
 
         for (float x = -totalSize.x / 2; x <= totalSize.x / 2; x += step)
         {
             for (float y = -totalSize.y / 2; y <= totalSize.y / 2; y += step)
             {
-                // Check Inner Playable Zone
+                // Skip positions inside the central playable area.
                 bool inPlayableX = x > -playableSize.x / 2 && x < playableSize.x / 2;
                 bool inPlayableY = y > -playableSize.y / 2 && y < playableSize.y / 2;
 

@@ -5,8 +5,15 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
+/// <summary>
+/// Manages the rebinding menu UI for remapping InputAction bindings interactively,
+/// persisting overrides via KeybindRebindService, and restoring default controls.
+/// </summary>
 public class KeybindMenuUI : MonoBehaviour
 {
+    /// <summary>
+    /// Pairs a UI rebind button and label with a target InputAction and binding index.
+    /// </summary>
     [Serializable]
     public class RebindButtonEntry
     {
@@ -29,6 +36,10 @@ public class KeybindMenuUI : MonoBehaviour
 
     private InputActionRebindingExtensions.RebindingOperation _activeRebind;
 
+    /// <summary>
+    /// Loads saved binding overrides, subscribes to binding updates, wire button listeners
+    /// and refreshes displayed key labels when the menu becomes active.
+    /// </summary>
     private void OnEnable()
     {
         KeybindRebindService.LoadOverrides(inputActions);
@@ -38,6 +49,9 @@ public class KeybindMenuUI : MonoBehaviour
         SetPrompt("Click a key binding button to remap.");
     }
 
+    /// <summary>
+    /// Unsubscribes from binding events, removes button listeners and disposes any active rebind.
+    /// </summary>
     private void OnDisable()
     {
         KeybindRebindService.OnBindingsChanged -= RefreshAllLabels;
@@ -45,6 +59,9 @@ public class KeybindMenuUI : MonoBehaviour
         CancelActiveRebind();
     }
 
+    /// <summary>
+    /// Attaches click listeners to all configured rebind buttons and the reset buttons.
+    /// </summary>
     private void RegisterListeners()
     {
         foreach (RebindButtonEntry entry in entries)
@@ -66,6 +83,9 @@ public class KeybindMenuUI : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Removes click listeners from all configured rebind buttons and the reset button.
+    /// </summary>
     private void UnregisterListeners()
     {
         foreach (RebindButtonEntry entry in entries)
@@ -82,6 +102,10 @@ public class KeybindMenuUI : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Starts an interactive keyboard for the specified entry while locking other UI controls.
+    /// </summary>
+    /// <param name="entry">Target rebind configuration entry</param>
     private void BeginRebind(RebindButtonEntry entry)
     {
         if (inputActions == null || entry == null)
@@ -106,6 +130,7 @@ public class KeybindMenuUI : MonoBehaviour
 
         SetPrompt($"Press any key for {entry.label}...");
 
+        // Unity's Input System requires disabling an action before starting interactive rebinding.
         action.Disable();
 
         _activeRebind = action.PerformInteractiveRebinding(entry.bindingIndex)
@@ -135,6 +160,9 @@ public class KeybindMenuUI : MonoBehaviour
         _activeRebind.Start();
     }
 
+    /// <summary>
+    /// Cancels and disposes any inflight interactive rebinding operation.
+    /// </summary>
     private void CancelActiveRebind()
     {
         if (_activeRebind != null)
@@ -144,6 +172,9 @@ public class KeybindMenuUI : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Cancels any active rebind, clears all saved binding overrides, and refreshes menu labels.
+    /// </summary>
     public void ResetDefaults()
     {
         CancelActiveRebind();
@@ -153,6 +184,9 @@ public class KeybindMenuUI : MonoBehaviour
         SetPrompt("Reset keybindings to defaults (WASD, E, Left Shift).");
     }
 
+    /// <summary>
+    /// Updates every entry's button label text to reflect the current binding display string.
+    /// </summary>
     private void RefreshAllLabels()
     {
         foreach (RebindButtonEntry entry in entries)
@@ -173,6 +207,10 @@ public class KeybindMenuUI : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Enables or disables all rebind buttons and the reset button during an active rebind.
+    /// </summary>
+    /// <param name="interactable">True to allow clicking controls; false to lock them</param>
     private void SetAllButtonsInteractable(bool interactable)
     {
         foreach (RebindButtonEntry entry in entries)
@@ -189,6 +227,10 @@ public class KeybindMenuUI : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Updates the feedback prompt text if a TMPText reference is assigned.
+    /// </summary>
+    /// <param name="message">Prompt message to display</param>
     private void SetPrompt(string message)
     {
         if (promptText != null)

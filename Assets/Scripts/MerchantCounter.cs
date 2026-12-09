@@ -1,6 +1,10 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+/// <summary>
+/// Handles selling gathered Wood and Stone resources at a shop counter when the player
+/// is in range and presses E, updating SQLite persistence and refreshing the UI.
+/// </summary>
 public class MerchantCounter : MonoBehaviour
 {
     [Header("Settings")]
@@ -8,10 +12,14 @@ public class MerchantCounter : MonoBehaviour
     public float stoneValue = 10f;
 
     [Header("UI")]
-    public GameObject interactPrompt; // A simple "Press E to Sell" text object
+    public GameObject interactPrompt;
 
+    // True while a Player tagged collider overlaps this merchant trigger.
     private bool playerInRange = false;
 
+    /// <summary>
+    /// Polls for the E key press while the player is in range to trigger resource sales.
+    /// </summary>
     void Update()
     {
         if (playerInRange && Keyboard.current.eKey.wasPressedThisFrame)
@@ -19,7 +27,10 @@ public class MerchantCounter : MonoBehaviour
             SellItems();
         }
     }
-
+    /// <summary>
+    /// Calculates total gold for available Wood and Stone, clears sold items in SQLite,
+	/// adds earned gold, and refreshes the player UI.
+    /// </summary>
     private void SellItems()
     {
         // Get current counts from Database
@@ -48,6 +59,10 @@ public class MerchantCounter : MonoBehaviour
         Debug.Log($"Sold everything for {totalEarned} gold! Current Total: {DatabaseManager.Instance.GetTotalGold()}");
     }
 
+    /// <summary>
+    /// Marks the player as in range and displays the interaction prompt if assigned.
+    /// </summary>
+    /// <param name="other">Collider entering the merchant counter trigger</param>
     private void OnTriggerEnter2D(Collider2D other)
     {
         if (other.CompareTag("Player"))
@@ -57,6 +72,10 @@ public class MerchantCounter : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Marks the player as out of range and hides the interaction prompt if assigned.
+    /// </summary>
+    /// <param name="other">Collider exiting the merchant counter trigger</param>
     private void OnTriggerExit2D(Collider2D other)
     {
         if (other.CompareTag("Player"))

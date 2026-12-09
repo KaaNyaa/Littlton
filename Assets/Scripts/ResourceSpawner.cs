@@ -1,12 +1,18 @@
 using UnityEngine;
 
+/// <summary>
+/// Spawns a configured number of tree prefabs at random positions within a rectangular
+/// area centered on this GameObject when the scene starts.
+/// </summary>
 public class ResourceSpawner : MonoBehaviour
 {
     public GameObject treePrefab;
     public int numberOfTrees = 10;
     public Vector2 spawnAreaSize = new Vector2(10, 10);
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    /// <summary>
+    /// Instantiates tree prefabs at random offsets inside spawnAreaSize before the first frame update.
+    /// </summary>
     void Start()
     {
         for (int i = 0; i < numberOfTrees; i++)

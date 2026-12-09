@@ -2,6 +2,10 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
+/// <summary>
+/// Cycles between Axe and Pickaxe tools on mouse scroll when unpaused, updates the
+/// HUD tool icon and synchronizes the active tool with InventoryManager.
+/// </summary>
 public class ToolController : MonoBehaviour
 {
     public ToolType currentTool = ToolType.Axe;
@@ -11,12 +15,18 @@ public class ToolController : MonoBehaviour
     public Sprite axeSprite;      // Axe artwork
     public Sprite pickaxeSprite;  // Pickaxe artwork
 
+    /// <summary>
+    /// Synchronizes the initial equipped tool with InventoryManager and refreshes the HUD icon.
+    /// </summary>
     void Start()
     {
         SyncWithInventory();
         UpdateToolUI();
     }
 
+    /// <summary>
+    /// Listens for mouse scroll wheel input while unpaused to toggle between tools.
+    /// </summary>
     void Update()
     {
         // Don't scroll through tools if the game is paused!
@@ -32,6 +42,9 @@ public class ToolController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Toggles currentTool between Axe and Pickaxe, updates InventoryManager and HUD and logs the change.
+    /// </summary>
     void SwitchTool()
     {
         // Toggle between the two tools
@@ -49,6 +62,9 @@ public class ToolController : MonoBehaviour
         Debug.Log("Equipped Tool: " + currentTool);
     }
 
+    /// <summary>
+    /// Pushes the currently selected tool type into InventoryManager if available.
+    /// </summary>
     void SyncWithInventory()
     {
         // Tell the global InventoryManager what tool is currently active
@@ -58,6 +74,9 @@ public class ToolController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Updates the HUD tool icon sprite to match currentTool.
+    /// </summary>
     void UpdateToolUI()
     {
         if (toolIconDisplay == null) return;

@@ -1,5 +1,9 @@
 using UnityEngine;
 
+/// <summary>
+/// Follows the target transform in 2D space while keeping itself 
+/// inside the world boundries.
+/// </summary>
 public class CameraFollow : MonoBehaviour
 {
     public Transform target; // Drag Player here
@@ -9,12 +13,16 @@ public class CameraFollow : MonoBehaviour
     public Vector2 minBounds; // Bottom-Left corner of the map
     public Vector2 maxBounds; // Top-Right corner of the map
 
+    // Halfs the camera's view in world units.
     private float camHalfHeight;
     private float camHalfWidth;
 
+    /// <summary>
+    /// Locates the player target if needed and calculates camera half.
+    /// </summary>
     void Start()
     {
-        // Find the player automatically by Tag
+        // Find the player automatically by Tag if not assigned in Inspector
         GameObject player = GameObject.FindWithTag("Player");
         if (player != null)
         {
@@ -27,11 +35,14 @@ public class CameraFollow : MonoBehaviour
         camHalfWidth = camHalfHeight * cam.aspect;
     }
 
+    /// <summary>
+    /// Moves the camera smoothly to where the player is right after they finish moving.
+    /// </summary>
     void LateUpdate()
     {
         if (target != null)
         {
-            // Determine where the camera wants to be
+            // Keeps the camera's existing Z depth while tracking X / Y
             Vector3 targetPosition = new Vector3(target.position.x, target.position.y, transform.position.z);
 
             // Clamp that position so it stays inside the grid

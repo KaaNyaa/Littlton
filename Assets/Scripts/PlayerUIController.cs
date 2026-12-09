@@ -5,6 +5,10 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
+/// <summary>
+/// Persistent singleton UI controller managing the 24-slot inventory grid, search highlighting,
+/// alphabetical sorting, gold display and cursor/time state while the inventory is open.
+/// </summary>
 public class PlayerUIController : MonoBehaviour
 {
     private bool _isInventoryOpen = false;
@@ -27,6 +31,9 @@ public class PlayerUIController : MonoBehaviour
 
     public static PlayerUIController Instance;
 
+    /// <summary>
+    /// Enforces singleton uniqueness and keeps the UI Canvas persistent across scene transitions.
+    /// </summary>
     private void Awake()
     {
         if (Instance == null)
@@ -42,6 +49,9 @@ public class PlayerUIController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Subscribes to search input changes and syncs the sort button label when enabled.
+    /// </summary>
     private void OnEnable()
     {
         if (searchField != null)
@@ -51,6 +61,9 @@ public class PlayerUIController : MonoBehaviour
         UpdateSortButtonLabel();
     }
 
+    /// <summary>
+    /// Unsubscribes from search input events when disabled.
+    /// </summary>
     private void OnDisable()
     {
         if (searchField != null)
@@ -59,6 +72,9 @@ public class PlayerUIController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Maps an inventory item name to its UI sprite icon.
+    /// </summary>
     [System.Serializable]
     public class ItemVisualData
     {
@@ -68,7 +84,9 @@ public class PlayerUIController : MonoBehaviour
 
     public List<ItemVisualData> itemDatabase;
 
-    // Update is called once per frame
+    /// <summary>
+    /// Toggles the inventory panel when Tab or I is pressed on the keyboard.
+    /// </summary>
     void Update()
     {
         bool tabPressed = Keyboard.current.tabKey.wasPressedThisFrame;
@@ -80,6 +98,10 @@ public class PlayerUIController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Opens or closes the inventory panel, updates cursor visibility/lock state and time scale
+	/// and refreshes displayed items when opened.
+    /// </summary>
     public void ToggleInventory()
     {
         _isInventoryOpen = !_isInventoryOpen;
@@ -105,11 +127,19 @@ public class PlayerUIController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Refreshes the inventory grid whenever the search field text changes.
+    /// </summary>
+    /// <param name="input">Current search unput string</param>
     public void OnSearchChanged(string input)
     {
         RefreshUI(input);
     }
 
+    /// <summary>
+    /// Flips between ascending and descending alphabetical sorting, updates the button label
+	/// and refreshes the inventory grid.
+    /// </summary>
     public void ToggleSortOrder()
     {
         _currentSortOrder = _currentSortOrder == InventorySortOrder.AlphabeticalAscending
@@ -121,6 +151,9 @@ public class PlayerUIController : MonoBehaviour
         RefreshUI(currentSearch);
     }
 
+    /// <summary>
+    /// Updates the sort toggle label text to reflect the active sort direction.
+    /// </summary>
     private void UpdateSortButtonLabel()
     {
         if (sortButtonLabel == null)
@@ -133,6 +166,11 @@ public class PlayerUIController : MonoBehaviour
             : "Z - A";
     }
 
+    /// <summary>
+    /// Rebuilds the 24-slot inventory grid from SQLite items, applies search highlights
+	/// and updates the gold readout.
+    /// </summary>
+    /// <param name="search">Optional search query used to highlight matching item slots</param>
     public void RefreshUI(string search = "")
     {
         // Refresh the Gold Display from the Database
@@ -193,6 +231,9 @@ public class PlayerUIController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Updates the gold readout text from the persisted total gold value in DatabaseManager.
+    /// </summary>
     public void RefreshGoldDisplay()
     {
         if (goldText != null && DatabaseManager.Instance != null)

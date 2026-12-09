@@ -1,6 +1,10 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Procedurally spawns and refreshes tree prefabs inside a configured 2D area while
+/// avoiding overlapping colliders on a specified blocking layer.
+/// </summary>
 public class TreeSpawner : MonoBehaviour
 {
     [Header("Tree Prefabs")]
@@ -11,12 +15,19 @@ public class TreeSpawner : MonoBehaviour
     public Vector2 areaSize = new Vector2(20, 30);
     public LayerMask blockingLayer;
 
+    /// <summary>
+    /// Performs an initial tree spawn when the object starts.
+    /// </summary>
     void Start()
     {
         // Door Trigger will handle the entry logic,
         RespawnTrees();
     }
 
+    /// <summary>
+    /// Clears existing child trees/stumps and attempts to spawn up to totalTrees non-overlapping prefabs
+	/// within areaSize.
+    /// </summary>
     public void RespawnTrees()
     {
         // Clean up stumps / left over trees from yesterday
@@ -43,6 +54,9 @@ public class TreeSpawner : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Draws a green wireframe rectangle in the Scene view showing the active spawn bounds.
+    /// </summary>
     void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.green;

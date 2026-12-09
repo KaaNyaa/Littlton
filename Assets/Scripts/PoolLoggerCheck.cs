@@ -1,7 +1,14 @@
 using UnityEngine;
 
+/// <summary>
+/// Runtime smoke test that verifies GameLogger initialization, disk log output,
+/// and ObjectPool checkout, duplicate release protection, reuse and clearing.
+/// </summary>
 public class PoolLoggerCheck : MonoBehaviour
 {
+    /// <summary>
+    /// Executes a standalone smoke test verifying logger recording and ObjectPool lifecycle behavior.
+    /// </summary>
     private void Start()
     {
         GameLogger.Initialize();
@@ -35,6 +42,9 @@ public class PoolLoggerCheck : MonoBehaviour
         second.IsActive = false;
     }
 
+    /// <summary>
+    /// Lightweight test payload used to verify pool activation and release callbacks.
+    /// </summary>
     private sealed class SampleItem
     {
         public bool IsActive;
